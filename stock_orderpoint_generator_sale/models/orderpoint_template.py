@@ -60,25 +60,26 @@ class OrderpointTemplate(models.Model):
         inactive
         TODO check when unlink them
         """
-        if self.is_new_orderpoint_draft:
-            # delete inactive instances in draft
-            orderpoints = (
-                self.env["stock.warehouse.orderpoint"]
-                .with_context(active_test=False)
-                .search(
-                    [
-                        ("orderpoint_tmpl_id", "=", self.id),
-                        ("active", "=", False),
-                        ("is_draft", "=", True),
-                    ]
+        for template in self:
+            if template.is_new_orderpoint_draft:
+                # delete inactive instances in draft
+                orderpoints = (
+                    self.env["stock.warehouse.orderpoint"]
+                    .with_context(active_test=False)
+                    .search(
+                        [
+                            ("orderpoint_tmpl_id", "=", template.id),
+                            ("active", "=", False),
+                            ("is_draft", "=", True),
+                        ]
+                    )
                 )
-            )
-            orderpoints.unlink()
-            # create new istances to put in a new o2m
-            self.with_context(is_draft=True)._create_instances(products)
-        else:
-            self._disable_old_instances(products)
-            self._create_instances(products)
+                orderpoints.unlink()
+                # create new istances to put in a new o2m
+                template.with_context(is_draft=True)._create_instances(products)
+            else:
+                template._disable_old_instances(products)
+                template._create_instances(products)
 
     def button_confirm_orderpoints(self):
         # disable orderpoints linked to products and re-enable the newly created
@@ -429,7 +430,33 @@ class OrderpointTemplate(models.Model):
                     if self.env.context.get("is_draft"):
                         vals["is_draft"] = True
                         vals["active"] = False
-                    orderpoint_model.create(vals)
+                    # snoozed_until cannot be written on auto triggered rules
+                    vals.pop("snoozed_until", None)
+                    # The product/location/company triple is unique, archived
+                    # rules included: update the existing one instead of
+                    # creating a duplicate
+                    orderpoint = orderpoint_model.with_context(
+                        active_test=False
+                    ).search(
+                        [
+                            ("product_id", "=", product_id.id),
+                            (
+                                "location_id",
+                                "=",
+                                vals.get("location_id", record.location_id.id),
+                            ),
+                            (
+                                "company_id",
+                                "=",
+                                vals.get("company_id", record.company_id.id),
+                            ),
+                        ],
+                        limit=1,
+                    )
+                    if orderpoint:
+                        orderpoint.write(vals)
+                    else:
+                        orderpoint_model.create(vals)
                     record.log_info = "\n".join(
                         [
                             record.log_info,

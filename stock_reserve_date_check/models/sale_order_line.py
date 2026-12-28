@@ -1,5 +1,8 @@
 # Copyright 2022 Sergio Corato <https://github.com/sergiocorato>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from datetime import date
+from typing import Any, Literal
+
 from odoo import _, fields, models
 from odoo.tools.date_utils import relativedelta
 
@@ -18,15 +21,15 @@ class SaleOrderLine(models.Model):
         product_id,
         qty,
         date_start,
-        available_date=False,
+        available_date: date | Literal[False] = False,
         level=0,
         commitment_date=False,
-    ):
+    ) -> tuple[date | Literal[False], str]:
         child = "└"
         vertical = "─"
-        available_info = []
+        available_info: list[dict[str, Any]] = []
         available_dates_info = ""
-        stock_available_date = False
+        stock_available_date: date | Literal[False] = False
         (
             domain_quant_loc,
             domain_move_in_loc,
@@ -94,9 +97,8 @@ class SaleOrderLine(models.Model):
             # if there is a specific bom selected, use it, else the first one
             # todo move to a overridable method to extend with other logics
             option = stock_options["to_produce"]
-            if hasattr(self, "bom_id") and getattr(self, "bom_id"):
-                bom_id = getattr(self, "bom_id")
-            else:
+            bom_id: Any = getattr(self, "bom_id", None)
+            if not bom_id:
                 bom_id = fields.first(product_id.bom_ids)
             avail_dates = []
             if stock_available_date:
@@ -190,7 +192,9 @@ class SaleOrderLine(models.Model):
                         p_date=available_date.strftime("%d/%m/%Y"),
                     )
                 elif produce_delay:
-                    available_date += relativedelta(days=int(produce_delay))
+                    available_date = available_date + relativedelta(
+                        days=int(produce_delay)
+                    )
                     available_text = _(
                         "%(level)s[BOM] [%(code)s] [QTY: %(qty)s] [%(option)s] "
                         "plannable date %(p_date)s.\n",
@@ -203,7 +207,7 @@ class SaleOrderLine(models.Model):
             if available_text and available_text not in available_dates_info:
                 available_dates_info += available_text
         else:
-            purchase_available_date = fields.Date.today() + relativedelta(
+            purchase_available_date: date = fields.Date.today() + relativedelta(
                 days=int(product_id.purchase_delay)
             )
             if stock_available_date:
@@ -222,17 +226,9 @@ class SaleOrderLine(models.Model):
                     p_date=available_date.strftime("%d/%m/%Y"),
                 )
             else:
-                # Check if ordering the product the incoming date will be sooneer
+                # no stock available for this date: fall back to purchase delay
                 option = stock_options["to_purchase"]
-                if not available_date or (
-                    stock_available_date
-                    and purchase_available_date < stock_available_date
-                ):
-                    available_date = purchase_available_date
-                else:
-                    # available in stock
-                    available_date = stock_available_date
-                    option = stock_options["from_stock"]
+                available_date = purchase_available_date
                 available_text = _(
                     "%(level)s[COMP] [%(code)s] [QTY: %(qty)s] [%(option)s] plannable "
                     "date %(p_date)s.\n",

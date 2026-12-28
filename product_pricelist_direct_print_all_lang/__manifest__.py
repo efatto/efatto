@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 {
     "name": "Product pricelist direct print with all langs",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "other",
     "author": "Sergio Corato",
     "website": "https://github.com/efatto/efatto",
@@ -10,6 +10,7 @@
     "license": "AGPL-3",
     "depends": [
         "product_pricelist_direct_print_xlsx",
+        "stock",
     ],
     "data": [
         "views/product_category.xml",

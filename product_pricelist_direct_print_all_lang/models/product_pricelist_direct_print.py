@@ -10,7 +10,7 @@ class ProductPricelistXlsx(models.AbstractModel):
             for lang in self.env["res.lang"].search([]):
                 row.append(self.env._(lang.name))
             # Override first header column with default code
-            row[0].write(self.env._("Default Code"))
+            row[0] = self.env._("Default Code")
         if book.categ_ids:
             categ_ids = book.categ_ids
             if book.show_child_categ:
@@ -28,12 +28,12 @@ class ProductPricelistXlsx(models.AbstractModel):
         row = super()._prepare_data_row_with_formats(book, product, formats)
         if book.show_all_langs:
             for lang in self.env["res.lang"].search([]):
-                row.append(product.with_context(lang=lang.code).name, None)
+                row.append((product.with_context(lang=lang.code).name, None))
             # Override first column with default code
-            row[0].write(product.default_code or "", None)
+            row[0] = (product.default_code or "", None)
         if book.show_stock_available:
             if product.categ_id.show_stock_available:
-                row.append(product.qty_available, None)
+                row.append((product.qty_available, None))
             else:
-                row.append(self.env._("Not applicable"), None)
+                row.append((self.env._("Not applicable"), None))
         return row

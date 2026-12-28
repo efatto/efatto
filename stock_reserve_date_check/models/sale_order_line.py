@@ -94,8 +94,8 @@ class SaleOrderLine(models.Model):
             # if there is a specific bom selected, use it, else the first one
             # todo move to a overridable method to extend with other logics
             option = stock_options["to_produce"]
-            if hasattr(self, "bom_id") and self.bom_id:
-                bom_id = self.bom_id
+            if hasattr(self, "bom_id") and getattr(self, "bom_id"):
+                bom_id = getattr(self, "bom_id")
             else:
                 bom_id = fields.first(product_id.bom_ids)
             avail_dates = []

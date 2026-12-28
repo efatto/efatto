@@ -3,7 +3,7 @@
 {
     "name": "Sale order event link",
     "summary": "Show event in sale order",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Sales",
     "website": "https://github.com/efatto/efatto",
     "author": "Sergio Corato",
@@ -12,6 +12,7 @@
     "installable": True,
     "depends": [
         "event",
+        "event_crm",
         "sale_crm",
     ],
     "data": [

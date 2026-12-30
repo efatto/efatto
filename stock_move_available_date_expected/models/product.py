@@ -91,7 +91,7 @@ class Product(models.Model):
 
     def _search_virtual_available_by_date_move(self, operator, value):
         # TDE FIXME: should probably clean the search methods
-        return self._search_product_quantity(
+        return self._search_product_quantity_by_date_move(
             operator, value, "virtual_available_at_date_move"
         )
 

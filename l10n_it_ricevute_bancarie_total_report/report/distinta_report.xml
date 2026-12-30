@@ -87,14 +87,14 @@
                                             <td>
                                                 <p>
                                                     <span
-                                                        t-esc="line.bank_id.bank_abi or line.bank_id.acc_number.replace(' ', '')[5:10]"
+                                                        t-out="line.bank_id.bank_abi or (line.bank_id.acc_number or '').replace(' ', '')[5:10]"
                                                     />
                                                 </p>
                                             </td>
                                             <td>
                                                 <p>
                                                     <span
-                                                        t-esc="line.bank_id.bank_cab or line.bank_id.acc_number.replace(' ', '')[10:15]"
+                                                        t-out="line.bank_id.bank_cab or (line.bank_id.acc_number or '').replace(' ', '')[10:15]"
                                                     />
                                                 </p>
                                             </td>

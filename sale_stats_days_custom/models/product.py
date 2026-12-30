@@ -10,12 +10,14 @@ class ProductProduct(models.Model):
     _inherit = "product.product"
 
     def _compute_sales_count(self):
-        r = super()._compute_sales_count()
+        days = self.env.company.sale_stat_days or 365
+        if days == 365:
+            return super()._compute_sales_count()
+        # The core method hardcodes 365 days; this branch replaces the window.
+        r = {}
+        self.sales_count = 0
         if not self.env.user.has_group("sales_team.group_sale_salesman"):
             return r
-        days = 365
-        if self.env.company.sale_stat_days:
-            days = self.env.company.sale_stat_days
         date_from = fields.Datetime.to_string(
             fields.datetime.combine(
                 fields.datetime.now() - timedelta(days=days), time.min
@@ -29,10 +31,10 @@ class ProductProduct(models.Model):
             ("product_id", "in", self.ids),
             ("date", ">=", date_from),
         ]
-        for group in self.env["sale.report"]._read_group(
+        for product, product_uom_qty in self.env["sale.report"]._read_group(
             domain, ["product_id"], ["product_uom_qty:sum"]
         ):
-            r[group[0]] = group[1]
+            r[product.id] = product_uom_qty
         for product in self:
             if not product.id:
                 product.sales_count = 0.0
